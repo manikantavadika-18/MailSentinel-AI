@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpamGuard AI | Message Detector</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,Segoe UI,Arial,sans-serif;background:radial-gradient(circle at 15% 10%,#243b70 0,transparent 35%),#0b1020;color:#edf2ff;display:grid;place-items:center;padding:24px}
+    .wrap{width:min(760px,100%)}.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#62d6ff,#8b7cff);display:grid;place-items:center;color:#071326;font-weight:900;font-size:22px}.brand h1{font-size:21px;margin:0}.brand p{margin:4px 0 0;color:#9eaccb;font-size:13px}
+    .panel{background:rgba(18,26,48,.92);border:1px solid #293653;border-radius:22px;padding:clamp(22px,5vw,38px);box-shadow:0 25px 80px #0006}.eyebrow{color:#7dd3fc;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:800}.panel h2{font-size:clamp(27px,5vw,38px);margin:10px 0}.sub{color:#aab6d0;line-height:1.6;margin:0 0 25px}
+    label{display:block;font-size:14px;font-weight:700;margin-bottom:10px}textarea{width:100%;min-height:170px;resize:vertical;border:1px solid #354464;border-radius:14px;background:#0d1529;color:#f3f6ff;padding:16px;font:15px/1.6 inherit;outline:none}textarea:focus{border-color:#65cfff;box-shadow:0 0 0 3px #65cfff22}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}.btn{border:0;border-radius:12px;padding:13px 19px;font-weight:800;cursor:pointer}.primary{background:linear-gradient(100deg,#62d6ff,#9a8cff);color:#071326}.secondary{background:#263451;color:#dce7ff}.btn:disabled{opacity:.6;cursor:wait}
+    .result{display:none;margin-top:22px;border:1px solid #344563;background:#111d35;border-radius:16px;padding:18px}.result.show{display:block}.result h3{margin:0 0 7px;font-size:21px}.result p{color:#b8c4dc;margin:0;line-height:1.5}.meta{font-size:13px;color:#91a4c7;margin-top:10px}.spam{color:#ff9aab}.ham{color:#7ee4bd}.error{color:#ffb4bd}.foot{text-align:center;color:#7585a5;font-size:12px;margin-top:18px}
+    @media(max-width:520px){.actions .btn{width:100%}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header class="brand"><div class="logo">S</div><div><h1>SpamGuard AI</h1><p>Intelligent message screening</p></div></header>
+  <section class="panel">
+    <div class="eyebrow">AI-powered protection</div>
+    <h2>Is your message safe?</h2>
+    <p class="sub">Paste an SMS or email message below. SpamGuard will analyze its text and estimate whether it looks like spam or a legitimate message.</p>
+    <label for="message">Message to analyze</label>
+    <textarea id="message" placeholder="Paste your message here..."></textarea>
+    <div class="actions">
+      <button class="btn primary" id="checkBtn" onclick="checkMessage()">Analyze message</button>
+      <button class="btn secondary" onclick="clearForm()">Clear</button>
+    </div>
+    <div class="result" id="result" aria-live="polite"></div>
+  </section>
+  <div class="foot">SpamGuard AI · Machine-learning demonstration · Always verify suspicious messages independently.</div>
+</main>
+<script>
+async function checkMessage(){
+  const message=document.getElementById('message').value.trim();
+  const result=document.getElementById('result');
+  const btn=document.getElementById('checkBtn');
+  if(!message){result.className='result show';result.innerHTML='<h3 class="error">Message required</h3><p>Please paste a message before analyzing.</p>';return;}
+  btn.disabled=true;btn.textContent='Analyzing...';result.className='result show';result.innerHTML='<p>Analyzing your message...</p>';
+  try{
+    const response=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||'Prediction failed.');
+    const isSpam=data.prediction==='Spam';
+    result.innerHTML=`<h3 class="${isSpam?'spam':'ham'}">${isSpam?'⚠ Spam detected':'✓ Likely legitimate (Ham)'}</h3><p>${data.message||''}</p><div class="meta">Model confidence: <strong>${data.confidence}%</strong></div>`;
+  }catch(error){result.innerHTML=`<h3 class="error">Unable to analyze</h3><p>${escapeHtml(error.message)}</p>`;}
+  finally{btn.disabled=false;btn.textContent='Analyze message';}
+}
+function clearForm(){document.getElementById('message').value='';const r=document.getElementById('result');r.className='result';r.innerHTML='';}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+</script>
+</body></html>

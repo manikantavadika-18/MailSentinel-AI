@@ -1,0 +1,1 @@
+Trained with scikit-learn 1.8.0\njoblib 1.5.3\nDataset unique rows: 5169\nHeld-out accuracy: 97.58%\n
